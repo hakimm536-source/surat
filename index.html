@@ -1,0 +1,1087 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Surat untuk Princess Selvy</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+
+const {
+  useEffect,
+  useMemo,
+  useRef,
+  useState
+} = React;
+
+const STORAGE_KEY = "surat_princes_selvy_v2";
+const TARGET_EMAIL = "Abdul.hakim280229@gmail.com";
+
+const INITIAL_STATE = {
+  recipientName: "Princes Selvy",
+  mood: "",
+  openedGombalan: [],
+  favorites: {
+    food: "",
+    color: "",
+    drink: "",
+    hobby: "",
+  },
+  curiousAnswers: {
+    lagu: "",
+    tempat: "",
+    kebiasaan: "",
+  },
+  answer: "",
+  replyNote: "",
+};
+
+const GOMBALAN_CARDS = [
+  {
+    id: "kopi",
+    tag: "receh dikit",
+    teaser: "Tau nggak bedanya kamu sama kopi pagi?",
+    punchline:
+      "Kalau kopi bikin melek, kamu bikin aku kepikiran seharian bahkan pas lagi capek-capeknya.",
+  },
+  {
+    id: "rute",
+    tag: "jujur",
+    teaser: "Aku tuh gampang lupa arah jalan...",
+    punchline:
+      "Tapi anehnya, kalau topiknya udah soal kamu, ingatanku selalu paling jelas.",
+  },
+  {
+    id: "chat",
+    tag: "santai",
+    teaser: "Notif paling bikin mood naik itu bukan diskon.",
+    punchline:
+      "Tapi nama kamu muncul di layar pas aku lagi nggak nyangka apa-apa.",
+  },
+];
+
+const FAVORITE_OPTIONS = {
+  food: [
+    "Seblak / pedes-pedes",
+    "Mie ayam / bakso",
+    "Ayam geprek",
+    "Sushi / pasta"
+  ],
+  color: [
+    "Soft pink",
+    "Putih / cream",
+    "Lilac",
+    "Hitam elegan"
+  ],
+  drink: [
+    "Es kopi susu",
+    "Matcha",
+    "Teh manis / boba",
+    "Air putih dingin"
+  ],
+  hobby: [
+    "Scroll TikTok / reels",
+    "Dengerin musik",
+    "Nonton film/drakor",
+    "Jajan keliling"
+  ],
+};
+
+const SCRAPBOOK_NOTES = [
+  {
+    emoji: "✨",
+    title: "Cara kamu cerita",
+    text: "Nggak pernah dibuat-buat. Hal kecil aja bisa kedengeran seru kalau kamu yang nyeritain.",
+  },
+  {
+    emoji: "🌷",
+    title: "Vibe-nya pas",
+    text: "Ada aja momen yang bikin aku mikir, 'eh, seru juga ya kalau ngobrol sama dia terus.'",
+  },
+  {
+    emoji: "🫶",
+    title: "Jujur aja",
+    text: "Aku nggak jago bikin kata-kata puitis, jadi ya ini versi paling jujur dari aku.",
+  },
+];
+
+function FallingBackdrop() {
+  const items = useMemo(() => {
+    const glyphs = ["♡", "♥", "❤", "💗", "🌸", "✦"];
+
+    return Array.from({ length: 28 }, (_, i) => ({
+      id: i,
+      glyph: glyphs[i % glyphs.length],
+      left: `${(i * 3.7) % 100}%`,
+      size: `${13 + (i % 5) * 4}px`,
+      duration: `${9 + (i % 7) * 2.1}s`,
+      delay: `${-((i * 1.3) % 12)}s`,
+      sway:
+        (i % 2 === 0 ? 1 : -1) *
+        (14 + (i % 4) * 8),
+      opacity: 0.25 + (i % 4) * 0.14,
+    }));
+  }, []);
+
+  return (
+    <div
+      className="fixed inset-0 pointer-events-none overflow-hidden z-0"
+      aria-hidden="true"
+    >
+      <div
+        className="absolute -top-32 -left-24 w-96 h-96 rounded-full blur-3xl opacity-55"
+        style={{
+          background:
+            "radial-gradient(circle, rgba(244,114,182,0.45), rgba(251,207,232,0.1) 70%)",
+          animation:
+            "auroraFloat 12s ease-in-out infinite alternate",
+        }}
+      />
+
+      <div
+        className="absolute -bottom-32 -right-24 w-[28rem] h-[28rem] rounded-full blur-3xl opacity-55"
+        style={{
+          background:
+            "radial-gradient(circle, rgba(251,113,133,0.35), rgba(255,228,230,0.15) 70%)",
+          animation:
+            "auroraFloat 15s ease-in-out infinite alternate-reverse",
+        }}
+      />
+
+      {items.map((item) => (
+        <span
+          key={item.id}
+          className="absolute -top-10 select-none text-rose-400"
+          style={{
+            left: item.left,
+            fontSize: item.size,
+            opacity: item.opacity,
+            "--sway": `${item.sway}px`,
+            animation:
+              `fallDown ${item.duration} linear ${item.delay} infinite`,
+          }}
+        >
+          {item.glyph}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function TiltCard({ children, className = "" }) {
+  const ref = useRef(null);
+  const [tilt, setTilt] = useState({
+    rx: 0,
+    ry: 0
+  });
+
+  const handleMove = (e) => {
+    const el = ref.current;
+    if (!el) return;
+
+    const rect = el.getBoundingClientRect();
+
+    const px =
+      (e.clientX - rect.left) / rect.width - 0.5;
+
+    const py =
+      (e.clientY - rect.top) / rect.height - 0.5;
+
+    setTilt({
+      rx: -py * 7,
+      ry: px * 7
+    });
+  };
+
+  const handleLeave = () =>
+    setTilt({ rx: 0, ry: 0 });
+
+  return (
+    <div
+      ref={ref}
+      onMouseMove={handleMove}
+      onMouseLeave={handleLeave}
+      className={`rounded-3xl border border-white/75 bg-white/75 backdrop-blur-xl shadow-[0_20px_60px_rgba(190,24,93,0.12)] transition-transform duration-300 ease-out ${className}`}
+      style={{
+        transform:
+          `perspective(1100px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+function downloadCertificate(name) {
+  const canvas = document.createElement("canvas");
+
+  canvas.width = 1200;
+  canvas.height = 820;
+
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  const grad =
+    ctx.createLinearGradient(0, 0, 1200, 820);
+
+  grad.addColorStop(0, "#fff5f7");
+  grad.addColorStop(0.5, "#ffe4ec");
+  grad.addColorStop(1, "#fdf2f8");
+
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 1200, 820);
+
+  ctx.strokeStyle = "#e11d48";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(42, 42, 1116, 736);
+
+  ctx.strokeStyle = "rgba(225,29,72,0.35)";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(58, 58, 1084, 704);
+
+  ctx.fillStyle = "#be185d";
+  ctx.textAlign = "center";
+  ctx.font = "italic 28px Georgia, serif";
+
+  ctx.fillText(
+    "♥  EDISI SPESIAL  ♥",
+    600,
+    150
+  );
+
+  ctx.fillStyle = "#881337";
+  ctx.font = "bold 54px Georgia, serif";
+
+  ctx.fillText(
+    "Sertifikat Cewek Tercantik",
+    600,
+    240
+  );
+
+  ctx.fillStyle = "#9f1239";
+  ctx.font = "italic 26px Georgia, serif";
+
+  ctx.fillText(
+    "Diberikan dengan tulus kepada",
+    600,
+    320
+  );
+
+  ctx.fillStyle = "#db2777";
+  ctx.font = "italic bold 76px Georgia, serif";
+
+  ctx.fillText(
+    name || "Princes Selvy",
+    600,
+    425
+  );
+
+  ctx.strokeStyle = "rgba(219,39,119,0.35)";
+  ctx.beginPath();
+  ctx.moveTo(300, 465);
+  ctx.lineTo(900, 465);
+  ctx.stroke();
+
+  ctx.fillStyle = "#6b2144";
+  ctx.font = "24px sans-serif";
+
+  ctx.fillText(
+    "Karena selalu berhasil bikin hari-hari terasa lebih hangat,",
+    600,
+    530
+  );
+
+  ctx.fillText(
+    "lebih seru, dan susah buat diabaikan.",
+    600,
+    568
+  );
+
+  const today = new Date().toLocaleDateString(
+    "id-ID",
+    {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    }
+  );
+
+  ctx.fillStyle = "#9d174d";
+  ctx.font = "italic 22px Georgia, serif";
+
+  ctx.fillText(
+    `Tanggal: ${today}`,
+    600,
+    665
+  );
+
+  ctx.fillText(
+    "Dari: yang nulis surat ini",
+    600,
+    705
+  );
+
+  const link = document.createElement("a");
+
+  link.download =
+    `Sertifikat-Cewek-Tercantik-${(name || "Princes-Selvy").replace(/\s+/g, "-")}.png`;
+
+  link.href = canvas.toDataURL("image/png");
+  link.click();
+}
+
+function App() {
+  const [page, setPage] = useState(0);
+  const [copied, setCopied] = useState(false);
+
+  const [data, setData] = useState(() => {
+    try {
+      const saved =
+        localStorage.getItem(STORAGE_KEY);
+
+      return saved
+        ? { ...INITIAL_STATE, ...JSON.parse(saved) }
+        : INITIAL_STATE;
+    } catch {
+      return INITIAL_STATE;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify(data)
+      );
+    } catch {}
+  }, [data]);
+
+  const totalPages = 9;
+
+  const displayName =
+    (data.recipientName || "Princes Selvy").trim() ||
+    "Princes Selvy";
+
+  const summaryText = useMemo(() => {
+    return [
+      `Untuk: ${displayName}`,
+      `Mood: ${data.mood || "-"}`,
+      `Favorit -> Makanan: ${data.favorites.food || "-"} | Warna: ${data.favorites.color || "-"} | Minuman: ${data.favorites.drink || "-"} | Hobi: ${data.favorites.hobby || "-"}`,
+      `Penasaran -> Lagu: ${data.curiousAnswers.lagu || "-"} | Tempat: ${data.curiousAnswers.tempat || "-"} | Kebiasaan: ${data.curiousAnswers.kebiasaan || "-"}`,
+      `Jawaban: ${data.answer || "-"}`,
+      `Pesan: ${data.replyNote || "-"}`,
+    ].join("\n");
+  }, [data, displayName]);
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(summaryText);
+      setCopied(true);
+
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  const toggleGombalan = (id) => {
+    setData((prev) => ({
+      ...prev,
+      openedGombalan:
+        prev.openedGombalan.includes(id)
+          ? prev.openedGombalan
+          : [...prev.openedGombalan, id],
+    }));
+  };
+
+  const mailtoHref =
+    `mailto:${encodeURIComponent(TARGET_EMAIL)}?subject=${encodeURIComponent(
+      `Balasan dari ${displayName}`
+    )}&body=${encodeURIComponent(summaryText)}`;
+
+  const next = () =>
+    setPage((p) => Math.min(totalPages - 1, p + 1));
+
+  const prev = () =>
+    setPage((p) => Math.max(0, p - 1));
+
+  return (
+    <div
+      className="min-h-screen relative flex flex-col items-center justify-center px-4 py-8 text-rose-950"
+      style={{
+        background:
+          "linear-gradient(155deg, #fff5f7 0%, #ffe4ec 48%, #fdf2f8 100%)",
+        fontFamily:
+          "'Georgia', 'Times New Roman', serif",
+      }}
+    >
+
+      <style>{`
+        @keyframes fallDown {
+          0% {
+            transform: translate3d(0, -10vh, 0) rotate(0deg);
+          }
+          50% {
+            transform: translate3d(var(--sway, 16px), 52vh, 0) rotate(12deg);
+          }
+          100% {
+            transform: translate3d(0, 112vh, 0) rotate(-8deg);
+          }
+        }
+
+        @keyframes auroraFloat {
+          0% {
+            transform: translate(0, 0) scale(1);
+          }
+          100% {
+            transform: translate(24px, 18px) scale(1.08);
+          }
+        }
+
+        @keyframes popReveal {
+          0% {
+            opacity: 0;
+            transform: translateY(8px) scale(0.98);
+          }
+          100% {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+          }
+        }
+
+        .pop-reveal {
+          animation: popReveal 0.35s ease-out both;
+        }
+      `}</style>
+
+      <FallingBackdrop />
+
+      <div className="relative z-10 w-full max-w-xl">
+
+        {/* PROGRESS BAR */}
+
+        <div className="mb-5 flex items-center gap-3">
+
+          <div className="flex-1 h-2 rounded-full bg-rose-200/70 overflow-hidden">
+
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-rose-400 to-pink-500 transition-all duration-500"
+              style={{
+                width:
+                  `${((page + 1) / totalPages) * 100}%`
+              }}
+            />
+
+          </div>
+
+          <span className="text-xs italic text-rose-700/80">
+            {page + 1} / {totalPages}
+          </span>
+
+        </div>
+
+        <TiltCard className="p-6 sm:p-9">
+
+          {/* HALAMAN 1 */}
+
+          {page === 0 && (
+            <div
+              key="p0"
+              className="pop-reveal space-y-5 text-center"
+            >
+
+              <div className="text-4xl animate-bounce">
+                🌷
+              </div>
+
+              <p className="text-xs uppercase tracking-[0.25em] text-rose-500">
+                Sebelum mulai
+              </p>
+
+              <h1 className="text-3xl sm:text-4xl italic font-semibold text-rose-900">
+                Boleh tulis nama kamu dulu?
+              </h1>
+
+              <p className="text-sm sm:text-base text-rose-800/80">
+                Biar panggilan di surat ini pas dan nggak kaku.
+              </p>
+
+              <input
+                type="text"
+                value={data.recipientName}
+                onChange={(e) =>
+                  setData((prev) => ({
+                    ...prev,
+                    recipientName: e.target.value
+                  }))
+                }
+                placeholder="Princes Selvy"
+                className="w-full rounded-2xl border border-rose-200 bg-white/90 px-4 py-3 text-center text-lg italic text-rose-900 focus:outline-none focus:ring-2 focus:ring-rose-300"
+              />
+
+              <button
+                onClick={next}
+                className="w-full rounded-2xl bg-rose-500 hover:bg-rose-600 text-white py-3.5 font-medium transition shadow-md shadow-rose-500/20 cursor-pointer"
+              >
+                Lanjut buka surat →
+              </button>
+
+            </div>
+          )}
+
+          {/* HALAMAN 2 */}
+
+          {page === 1 && (
+            <div
+              key="p1"
+              className="pop-reveal space-y-5 text-center"
+            >
+
+              <div className="mx-auto w-24 h-24 rounded-3xl bg-rose-100 border border-rose-200 flex items-center justify-center text-5xl shadow-inner animate-pulse">
+                💌
+              </div>
+
+              <p className="italic text-rose-600">
+                1 pesan masuk buat {displayName}
+              </p>
+
+              <h2 className="text-2xl sm:text-3xl italic text-rose-900">
+                Ada sesuatu yang pengen aku sampein,
+                pelan-pelan aja bacanya.
+              </h2>
+
+              <button
+                onClick={next}
+                className="rounded-2xl bg-rose-500 hover:bg-rose-600 text-white px-7 py-3 transition cursor-pointer"
+              >
+                Buka halaman berikutnya ♥
+              </button>
+
+            </div>
+          )}
+
+          {/* HALAMAN 3 */}
+
+          {page === 2 && (
+            <div
+              key="p2"
+              className="pop-reveal space-y-4"
+            >
+
+              <div className="flex items-center justify-between">
+
+                <span className="italic text-sm text-rose-600">
+                  Obrolan kecil
+                </span>
+
+                <span className="text-xl animate-bounce">
+                  💬
+                </span>
+
+              </div>
+
+              <div className="space-y-3 text-sm sm:text-base">
+
+                <div className="rounded-2xl bg-rose-50 border border-rose-100 p-4 italic">
+
+                  “Jujur ya {displayName}, awalnya aku kira
+                  bakal biasa aja. Ternyata pas ngobrol sama
+                  kamu, waktunya kerasa cepet banget.”
+
+                </div>
+
+                <div className="rounded-2xl bg-pink-100/70 border border-pink-200/70 p-4 italic ml-6">
+
+                  “Kadang hal receh kayak update kabar
+                  singkat aja udah cukup bikin hari
+                  berasa lebih ringan.”
+
+                </div>
+
+              </div>
+
+            </div>
+          )}
+
+          {/* HALAMAN 4 */}
+
+          {page === 3 && (
+            <div
+              key="p3"
+              className="pop-reveal space-y-5"
+            >
+
+              <div className="text-center space-y-1">
+
+                <span className="text-2xl">
+                  🌸
+                </span>
+
+                <h2 className="text-2xl italic text-rose-900">
+                  Cek mood dulu, {displayName}
+                </h2>
+
+                <p className="text-sm text-rose-700/80">
+                  Klik kartu gombalan di bawah biar
+                  nggak terlalu tegang.
+                </p>
+
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+
+                {[
+                  "😊 Santai",
+                  "😴 Ngantuk",
+                  "🥰 Lagi happy",
+                  "🙃 Gabut"
+                ].map((m) => (
+
+                  <button
+                    key={m}
+                    onClick={() =>
+                      setData((prev) => ({
+                        ...prev,
+                        mood: m
+                      }))
+                    }
+                    className={`rounded-xl px-3 py-2 text-sm border transition cursor-pointer ${
+                      data.mood === m
+                        ? "bg-rose-500 text-white border-rose-500"
+                        : "bg-white/80 text-rose-900 border-rose-200 hover:bg-rose-50"
+                    }`}
+                  >
+                    {m}
+                  </button>
+
+                ))}
+
+              </div>
+
+              <div className="space-y-2.5">
+
+                {GOMBALAN_CARDS.map((card) => {
+
+                  const isOpen =
+                    data.openedGombalan.includes(card.id);
+
+                  return (
+
+                    <button
+                      key={card.id}
+                      onClick={() =>
+                        toggleGombalan(card.id)
+                      }
+                      className="w-full text-left rounded-2xl border border-rose-200 bg-white/85 hover:bg-rose-50/70 p-4 transition cursor-pointer"
+                    >
+
+                      <div className="flex items-center justify-between text-xs italic text-rose-500 mb-1">
+
+                        <span>{card.tag}</span>
+
+                        <span>
+                          {isOpen
+                            ? "terbuka ♥"
+                            : "tap buat buka"}
+                        </span>
+
+                      </div>
+
+                      <p className="italic font-medium text-rose-900">
+                        {card.teaser}
+                      </p>
+
+                      {isOpen && (
+
+                        <p className="pop-reveal mt-2 text-sm text-rose-700">
+                          {card.punchline}
+                        </p>
+
+                      )}
+
+                    </button>
+
+                  );
+
+                })}
+
+              </div>
+
+            </div>
+          )}
+
+          {/* HALAMAN 5 */}
+
+          {page === 4 && (
+            <div
+              key="p4"
+              className="pop-reveal space-y-4"
+            >
+
+              <div className="flex items-center justify-between">
+
+                <h2 className="text-2xl italic text-rose-900">
+                  Favorit kamu
+                </h2>
+
+                <span className="text-2xl animate-pulse">
+                  🍓
+                </span>
+
+              </div>
+
+              {[
+                {
+                  key: "food",
+                  label: "Makanan favorit"
+                },
+                {
+                  key: "color",
+                  label: "Warna kesukaan"
+                },
+                {
+                  key: "drink",
+                  label: "Minuman / jajan"
+                },
+                {
+                  key: "hobby",
+                  label: "Kalau lagi gabut"
+                },
+              ].map((row) => (
+
+                <div
+                  key={row.key}
+                  className="space-y-1.5"
+                >
+
+                  <p className="text-xs italic text-rose-700">
+                    {row.label}
+                  </p>
+
+                  <div className="flex flex-wrap gap-2">
+
+                    {FAVORITE_OPTIONS[row.key].map((opt) => {
+
+                      const active =
+                        data.favorites[row.key] === opt;
+
+                      return (
+
+                        <button
+                          key={opt}
+                          onClick={() =>
+                            setData((prev) => ({
+                              ...prev,
+                              favorites: {
+                                ...prev.favorites,
+                                [row.key]: opt
+                              }
+                            }))
+                          }
+                          className={`rounded-full px-3 py-1.5 text-xs border transition cursor-pointer ${
+                            active
+                              ? "bg-rose-500 text-white border-rose-500"
+                              : "bg-white/85 text-rose-900 border-rose-200 hover:bg-rose-50"
+                          }`}
+                        >
+                          {opt}
+                        </button>
+
+                      );
+
+                    })}
+
+                  </div>
+
+                </div>
+
+              ))}
+
+            </div>
+          )}
+
+          {/* HALAMAN 6 */}
+
+          {page === 5 && (
+            <div
+              key="p5"
+              className="pop-reveal space-y-4"
+            >
+
+              <div className="flex items-center justify-between">
+
+                <h2 className="text-2xl italic text-rose-900">
+                  Catatan kecil
+                </h2>
+
+                <span className="text-2xl">
+                  🫶
+                </span>
+
+              </div>
+
+              <div className="grid gap-3">
+
+                {SCRAPBOOK_NOTES.map((note) => (
+
+                  <div
+                    key={note.title}
+                    className="rounded-2xl bg-white/85 border border-rose-100 p-4 flex gap-3 items-start"
+                  >
+
+                    <span className="text-2xl">
+                      {note.emoji}
+                    </span>
+
+                    <div>
+
+                      <p className="italic font-semibold text-rose-900">
+                        {note.title}
+                      </p>
+
+                      <p className="text-sm text-rose-800/85 mt-0.5">
+                        {note.text}
+                      </p>
+
+                    </div>
+
+                  </div>
+
+                ))}
+
+              </div>
+
+            </div>
+          )}
+
+          {/* HALAMAN 7 */}
+
+          {page === 6 && (
+            <div
+              key="p6"
+              className="pop-reveal space-y-4"
+            >
+
+              <div className="flex items-center justify-between">
+
+                <h2 className="text-2xl italic text-rose-900">
+                  Buat {displayName},
+                </h2>
+
+                <span className="text-2xl animate-bounce">
+                  💗
+                </span>
+
+              </div>
+
+              <div className="rounded-2xl bg-rose-50/80 border border-rose-200/70 p-5 space-y-3 italic text-rose-900 leading-relaxed">
+
+                <p>
+                  Aku nggak mau muter-muter pakai
+                  kalimat yang terlalu tinggi. Sejak
+                  sering ngobrol sama kamu, rasanya
+                  aku pengen ada di posisi yang
+                  lebih jelas.
+                </p>
+
+                <p>
+                  Nggak maksa harus langsung iya juga,
+                  tapi aku beneran serius sama
+                  perasaan aku ke kamu.
+                </p>
+
+              </div>
+
+            </div>
+          )}
+
+          {/* HALAMAN 8 */}
+
+          {page === 7 && (
+            <div
+              key="p7"
+              className="pop-reveal space-y-5 text-center"
+            >
+
+              <div className="text-4xl animate-pulse">
+                ❤️
+              </div>
+
+              <h2 className="text-2xl sm:text-3xl italic text-rose-900">
+                {displayName}, mau nggak jadi pacarku?
+              </h2>
+
+              <p className="text-sm text-rose-700/80">
+                Jawab sejujurnya aja, aku hargai
+                banget apa pun pilihan kamu.
+              </p>
+
+              <div className="flex flex-col sm:flex-row gap-3 justify-center">
+
+                <button
+                  onClick={() => {
+                    setData((prev) => ({
+                      ...prev,
+                      answer: "Mau dong ♥"
+                    }));
+
+                    next();
+                  }}
+                  className="rounded-2xl bg-rose-500 hover:bg-rose-600 text-white px-6 py-3 font-medium transition cursor-pointer"
+                >
+                  Mau dong ♥
+                </button>
+
+                <button
+                  onClick={() => {
+                    setData((prev) => ({
+                      ...prev,
+                      answer: "Mikirdulu ya"
+                    }));
+
+                    next();
+                  }}
+                  className="rounded-2xl bg-white hover:bg-rose-50 text-rose-900 border border-rose-200 px-6 py-3 transition cursor-pointer"
+                >
+                  Mikir dulu ya
+                </button>
+
+              </div>
+
+            </div>
+          )}
+
+          {/* HALAMAN 9 */}
+
+          {page === 8 && (
+            <div
+              key="p8"
+              className="pop-reveal space-y-5 text-center"
+            >
+
+              <div className="text-4xl animate-bounce">
+                🌷
+              </div>
+
+              <h2 className="text-2xl sm:text-3xl italic text-rose-900">
+                Beribu-ribu terima kasih,
+                {displayName}
+              </h2>
+
+              <p className="text-sm sm:text-base italic text-rose-800/85 leading-relaxed">
+
+                Makasih udah mau baca sampai akhir,
+                udah ngasih waktu, dan udah jadi
+                alasan banyak senyum belakangan ini.
+
+                {data.answer
+                  ? ` Jawaban kamu: "${data.answer}".`
+                  : ""}
+
+              </p>
+
+              <textarea
+                rows={2}
+                value={data.replyNote}
+                onChange={(e) =>
+                  setData((prev) => ({
+                    ...prev,
+                    replyNote: e.target.value
+                  }))
+                }
+                placeholder="Tulis pesan singkat kalau mau..."
+                className="w-full rounded-2xl border border-rose-200 bg-white/90 px-4 py-2.5 text-sm italic text-rose-900 focus:outline-none focus:ring-2 focus:ring-rose-300"
+              />
+
+              <div className="flex flex-wrap gap-2.5 justify-center">
+
+                <button
+                  onClick={() =>
+                    downloadCertificate(displayName)
+                  }
+                  className="rounded-2xl bg-rose-500 hover:bg-rose-600 text-white px-5 py-2.5 text-sm font-medium transition cursor-pointer"
+                >
+                  Download Sertifikat Cewek Tercantik (PNG)
+                </button>
+
+                <button
+                  onClick={handleCopy}
+                  className="rounded-2xl bg-white hover:bg-rose-50 text-rose-900 border border-rose-200 px-4 py-2.5 text-sm transition cursor-pointer"
+                >
+                  {copied
+                    ? "Tersalin ✓"
+                    : "Salin jawaban"}
+                </button>
+
+                <a
+                  href={mailtoHref}
+                  className="rounded-2xl bg-pink-100 hover:bg-pink-200 text-rose-900 px-4 py-2.5 text-sm transition"
+                >
+                  Kirim ke email
+                </a>
+
+              </div>
+
+            </div>
+          )}
+
+          {/* NAVIGASI BAWAH */}
+
+          <div className="mt-7 pt-4 border-t border-rose-100 flex items-center justify-between text-sm">
+
+            <button
+              onClick={prev}
+              disabled={page === 0}
+              className="italic text-rose-700 disabled:opacity-35 hover:underline cursor-pointer disabled:cursor-default"
+            >
+              ← Kembali
+            </button>
+
+            {page < totalPages - 1 ? (
+
+              <button
+                onClick={next}
+                className="italic text-rose-700 hover:underline cursor-pointer"
+              >
+                Lanjut →
+              </button>
+
+            ) : (
+
+              <button
+                onClick={() => setPage(0)}
+                className="italic text-rose-700 hover:underline cursor-pointer"
+              >
+                Baca dari awal ↺
+              </button>
+
+            )}
+
+          </div>
+
+        </TiltCard>
+
+      </div>
+
+    </div>
+  );
+}
+
+ReactDOM
+  .createRoot(document.getElementById("root"))
+  .render(<App />);
+
+</script>
+
+</body>
+</html>
